@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>PlagiaCheck — Plagiarism Detector</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --cream: #faf8f4;
+    --white: #ffffff;
+    --ink: #1a1714;
+    --ink-light: #4a453f;
+    --ink-muted: #8a847a;
+    --border: #e8e3dc;
+    --border-light: #f0ece6;
+    --accent: #c84b2f;
+    --accent-light: #f9ede9;
+    --accent-mid: #e8836a;
+    --green: #2d6a4f;
+    --green-light: #e8f5ee;
+    --orange: #d4622a;
+    --orange-light: #fdf0ea;
+    --yellow: #b5852a;
+    --yellow-light: #fdf6e3;
+    --shadow: 0 2px 12px rgba(26,23,20,0.08);
+    --shadow-lg: 0 8px 40px rgba(26,23,20,0.12);
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--cream);
+    color: var(--ink);
+    min-height: 100vh;
+    font-size: 15px;
+    line-height: 1.6;
+  }
+
+  /* ── Header ──────────────────────────────── */
+  header {
+    background: var(--white);
+    border-bottom: 1.5px solid var(--border);
+    padding: 0 2rem;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 16px rgba(26,23,20,0.05);
+  }
+  .header-inner {
+    max-width: 1100px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 64px;
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .logo-icon {
+    width: 36px; height: 36px;
+    background: var(--accent);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    color: white;
+    font-size: 18px;
+  }
+  .logo-text {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--ink);
+    letter-spacing: -0.02em;
+  }
+  .logo-sub { font-size: 0.7rem; color: var(--ink-muted); letter-spacing: 0.08em; text-transform: uppercase; }
+  .header-badges { display: flex; gap: 8px; }
+  .badge {
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    border: 1.5px solid;
+  }
+  .badge-kmp { background: #e8f0fe; color: #1a56db; border-color: #c7d7fe; }
+  .badge-rk  { background: #fdf6e3; color: #b5852a; border-color: #fde8a0; }
+  .badge-win { background: #e8f5ee; color: #2d6a4f; border-color: #b7dfc8; }
+
+  /* ── Main ──────────────────────────────── */
+  main { max-width: 1100px; margin: 0 auto; padding: 2.5rem 2rem; }
+
+  /* ── Hero strip ──────────────────────────── */
+  .hero {
+    background: var(--white);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 2rem 2.5rem;
+    margin-bottom: 2rem;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 2rem;
+    align-items: center;
+    box-shadow: var(--shadow);
+  }
+  .hero h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.8rem;
+    font-weight: 900;
+    letter-spacing: -0.03em;
+    line-height: 1.2;
+    color: var(--ink);
+    margin-bottom: 0.5rem;
+  }
+  .hero h1 span { color: var(--accent); }
+  .hero p { color: var(--ink-light); font-size: 0.9rem; max-width: 540px; }
+  .algo-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 1rem; }
+  .algo-pill {
+    padding: 5px 14px;
+    background: var(--cream);
+    border: 1.5px solid var(--border);
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--ink-light);
+    font-family: 'DM Mono', monospace;
+  }
+  .stats-box { text-align: right; }
+  .stat-number { font-family: 'Playfair Display', serif; font-size: 3rem; font-weight: 900; color: var(--accent); line-height: 1; }
+  .stat-label { font-size: 0.7rem; color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.1em; }
+
+  /* ── API Notice ──────────────────────────── */
+  .api-notice {
+    background: #fffbf0;
+    border: 1.5px solid #f0d090;
+    border-radius: var(--radius-sm);
+    padding: 0.8rem 1.2rem;
+    font-size: 0.82rem;
+    color: #7a5f1a;
+    margin-bottom: 1.5rem;
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+  }
+  .api-url { font-family: 'DM Mono', monospace; font-weight: 500; background: #fde8a0; padding: 1px 6px; border-radius: 4px; }
+
+  /* ── Grid layout ──────────────────────────── */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem; }
+
+  /* ── Cards ──────────────────────────────── */
+  .card {
+    background: var(--white);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+  .card-header {
+    padding: 1rem 1.4rem 0.8rem;
+    border-bottom: 1px solid var(--border-light);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-header h2 { font-size: 0.82rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.07em; color: var(--ink-light); }
+  .card-icon { font-size: 1rem; }
+  .card-body { padding: 1.2rem 1.4rem; }
+
+  /* ── Textarea ──────────────────────────────── */
+  .text-label { font-size: 0.78rem; font-weight: 600; color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 6px; display: block; }
+  textarea {
+    width: 100%;
+    min-height: 200px;
+    padding: 0.9rem 1rem;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.82rem;
+    line-height: 1.7;
+    color: var(--ink);
+    background: var(--cream);
+    resize: vertical;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    outline: none;
+  }
+  textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(200,75,47,0.1); }
+  textarea::placeholder { color: var(--ink-muted); }
+
+  /* ── Buttons ──────────────────────────────── */
+  .btn-row { display: flex; gap: 10px; align-items: center; margin-top: 1.2rem; }
+  .btn-analyze {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--accent);
+    color: white;
+    border: none; cursor: pointer;
+    padding: 0.75rem 2rem;
+    border-radius: var(--radius-sm);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem; font-weight: 600;
+    letter-spacing: 0.01em;
+    transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
+    box-shadow: 0 2px 8px rgba(200,75,47,0.3);
+  }
+  .btn-analyze:hover { background: #a83822; transform: translateY(-1px); box-shadow: 0 4px 16px rgba(200,75,47,0.35); }
+  .btn-analyze:active { transform: translateY(0); }
+  .btn-analyze:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+  .btn-secondary {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: transparent;
+    color: var(--ink-light);
+    border: 1.5px solid var(--border);
+    cursor: pointer;
+    padding: 0.7rem 1.2rem;
+    border-radius: var(--radius-sm);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.85rem; font-weight: 500;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .btn-secondary:hover { background: var(--cream); border-color: var(--ink-muted); }
+
+  /* ── Score display ──────────────────────────── */
+  .score-card {
+    background: var(--white);
+    border: 2px solid var(--border);
+    border-radius: var(--radius);
+    padding: 2rem;
+    text-align: center;
+    box-shadow: var(--shadow-lg);
+    position: relative;
+    overflow: hidden;
+  }
+  .score-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; height: 4px;
+    background: var(--score-color, var(--ink-muted));
+    transition: background 0.5s;
+  }
+  .score-ring-wrap { position: relative; width: 140px; height: 140px; margin: 0 auto 1.2rem; }
+  .score-ring { transform: rotate(-90deg); }
+  .score-ring-bg { fill: none; stroke: var(--border); stroke-width: 10; }
+  .score-ring-fill { fill: none; stroke-width: 10; stroke-linecap: round; transition: stroke-dashoffset 1s cubic-bezier(0.4,0,0.2,1), stroke 0.5s; }
+  .score-text {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    text-align: center;
+  }
+  .score-num { font-family: 'Playfair Display', serif; font-size: 2.8rem; font-weight: 900; line-height: 1; }
+  .score-pct { font-size: 0.9rem; color: var(--ink-muted); font-weight: 500; }
+  .score-label { font-size: 0.88rem; font-weight: 600; padding: 6px 16px; border-radius: 20px; display: inline-block; margin-top: 0.5rem; }
+
+  /* ── Metric bars ──────────────────────────── */
+  .metric { margin-bottom: 1rem; }
+  .metric:last-child { margin-bottom: 0; }
+  .metric-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
+  .metric-name { font-size: 0.8rem; font-weight: 500; color: var(--ink-light); }
+  .metric-val { font-family: 'DM Mono', monospace; font-size: 0.8rem; font-weight: 500; color: var(--ink); }
+  .metric-bar-bg { height: 7px; background: var(--border); border-radius: 10px; overflow: hidden; }
+  .metric-bar-fill { height: 100%; border-radius: 10px; transition: width 1s cubic-bezier(0.4,0,0.2,1) 0.3s; }
+
+  /* ── Phrases list ──────────────────────────── */
+  .phrase-list { list-style: none; }
+  .phrase-item {
+    padding: 0.55rem 0.8rem;
+    border-radius: var(--radius-sm);
+    background: var(--cream);
+    margin-bottom: 6px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.77rem;
+    line-height: 1.5;
+    color: var(--ink-light);
+    border-left: 3px solid var(--accent);
+    animation: slideIn 0.3s ease both;
+  }
+  @keyframes slideIn { from { opacity:0; transform:translateX(-8px); } to { opacity:1; transform:none; } }
+
+  /* ── Risk colors ──────────────────────────── */
+  .risk-high   { color: var(--accent); background: var(--accent-light); }
+  .risk-mod    { color: var(--orange); background: var(--orange-light); }
+  .risk-low    { color: var(--yellow); background: var(--yellow-light); }
+  .risk-clean  { color: var(--green);  background: var(--green-light); }
+
+  /* ── Algorithm explainer ──────────────────── */
+  .algo-explainer { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 1.5rem; }
+  .algo-card {
+    background: var(--white);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 1rem 1rem 0.9rem;
+    box-shadow: var(--shadow);
+  }
+  .algo-num { font-family: 'Playfair Display', serif; font-size: 1.5rem; font-weight: 900; color: var(--border); line-height: 1; }
+  .algo-title { font-size: 0.8rem; font-weight: 700; color: var(--ink); margin: 4px 0 2px; }
+  .algo-desc { font-size: 0.72rem; color: var(--ink-muted); line-height: 1.5; }
+
+  /* ── Loading ──────────────────────────────── */
+  .spinner { display: inline-block; width: 16px; height: 16px; border: 2.5px solid rgba(255,255,255,0.4); border-top-color: white; border-radius: 50%; animation: spin 0.7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Empty state ──────────────────────────── */
+  .empty { text-align: center; padding: 3rem 1rem; color: var(--ink-muted); }
+  .empty-icon { font-size: 3rem; margin-bottom: 0.8rem; opacity: 0.4; }
+  .empty p { font-size: 0.85rem; }
+
+  /* ── Error ──────────────────────────────── */
+  .error-box { background: #fef2f0; border: 1.5px solid #f5c6bc; border-radius: var(--radius-sm); padding: 1rem 1.2rem; font-size: 0.85rem; color: var(--accent); margin-top: 1rem; }
+
+  /* ── Demo mode ──────────────────────────── */
+  .demo-banner {
+    background: var(--green-light);
+    border: 1.5px solid #b7dfc8;
+    border-radius: var(--radius-sm);
+    padding: 0.7rem 1.2rem;
+    font-size: 0.82rem;
+    color: var(--green);
+    margin-bottom: 1.5rem;
+    display: flex; gap: 8px; align-items: center;
+    font-weight: 500;
+  }
+
+  /* ── Footer ──────────────────────────────── */
+  footer {
+    text-align: center;
+    padding: 2rem;
+    color: var(--ink-muted);
+    font-size: 0.78rem;
+    border-top: 1px solid var(--border);
+    margin-top: 3rem;
+    background: var(--white);
+  }
+  footer strong { color: var(--ink-light); }
+
+  /* ── Responsive ──────────────────────────── */
+  @media(max-width: 768px) {
+    .grid-2, .grid-3, .algo-explainer { grid-template-columns: 1fr; }
+    .hero { grid-template-columns: 1fr; }
+    .stats-box { text-align: left; }
+    .header-badges { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header>
+  <div class="header-inner">
+    <div class="logo">
+      <div class="logo-icon">🔍</div>
+      <div>
+        <div class="logo-text">PlagiaCheck</div>
+        <div class="logo-sub">String Matching Detector</div>
+      </div>
+    </div>
+    <div class="header-badges">
+      <span class="badge badge-kmp">KMP</span>
+      <span class="badge badge-rk">Rabin-Karp</span>
+      <span class="badge badge-win">Winnowing</span>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <!-- Hero -->
+  <div class="hero">
+    <div>
+      <h1>Detect <span>Plagiarism</span><br/>with DSA Algorithms</h1>
+      <p>A multi-stage detection pipeline combining exact string matching, fingerprinting, and statistical similarity — built with classic DSA concepts.</p>
+      <div class="algo-pills">
+        <span class="algo-pill">KMP Algorithm</span>
+        <span class="algo-pill">Rabin-Karp</span>
+        <span class="algo-pill">Winnowing</span>
+        <span class="algo-pill">TF-IDF Cosine</span>
+        <span class="algo-pill">n-gram Jaccard</span>
+        <span class="algo-pill">LPS Array</span>
+        <span class="algo-pill">Rolling Hash</span>
+      </div>
+    </div>
+    <div class="stats-box">
+      <div class="stat-number" id="stat-count">0</div>
+      <div class="stat-label">Analyses Run</div>
+    </div>
+  </div>
+
+  <!-- API notice -->
+  <div class="api-notice" id="api-notice">
+    ⚡ <div><strong>Demo Mode Active</strong> — This dashboard runs client-side analysis. For full API mode, start the FastAPI server with <span class="api-url">python main.py</span> → option 2, then set API URL below.</div>
+  </div>
+
+  <!-- Demo banner -->
+  <div class="demo-banner">
+    ✅ Try the demo: paste text in both boxes, or click <strong>Load Example</strong> to compare a copied vs original submission.
+  </div>
+
+  <!-- Algorithm explainer -->
+  <div class="algo-explainer">
+    <div class="algo-card">
+      <div class="algo-num">01</div>
+      <div class="algo-title">KMP Algorithm</div>
+      <div class="algo-desc">Builds LPS array for O(n+m) pattern search. Finds exact sentence matches in submission.</div>
+    </div>
+    <div class="algo-card">
+      <div class="algo-num">02</div>
+      <div class="algo-title">Rabin-Karp</div>
+      <div class="algo-desc">Rolling hash slides over 40-char windows. Extracts matching phrases with O(n) average time.</div>
+    </div>
+    <div class="algo-card">
+      <div class="algo-num">03</div>
+      <div class="algo-title">Winnowing</div>
+      <div class="algo-desc">k-shingle fingerprinting with sliding minimum. Detects near-duplicates even after light edits.</div>
+    </div>
+    <div class="algo-card">
+      <div class="algo-num">04</div>
+      <div class="algo-title">TF-IDF + Jaccard</div>
+      <div class="algo-desc">Cosine similarity on tf-idf vectors and n-gram set overlap catch paraphrase-level reuse.</div>
+    </div>
+  </div>
+
+  <!-- API config (collapsed by default) -->
+  <div class="card" style="margin-bottom:1.5rem;" id="api-config-card">
+    <div class="card-header" style="cursor:pointer;" onclick="toggleApiConfig()">
+      <span class="card-icon">⚙️</span>
+      <h2>API Configuration (optional)</h2>
+      <span style="margin-left:auto; color:var(--ink-muted); font-size:0.9rem;" id="api-toggle-icon">▼</span>
+    </div>
+    <div class="card-body" id="api-config-body" style="display:none;">
+      <label class="text-label">FastAPI Backend URL</label>
+      <div style="display:flex; gap:8px; margin-top:4px;">
+        <input type="text" id="api-url-input" value="http://localhost:8000" placeholder="http://localhost:8000"
+          style="flex:1; padding:0.6rem 0.9rem; border:1.5px solid var(--border); border-radius:var(--radius-sm); font-family:'DM Mono',monospace; font-size:0.82rem; background:var(--cream); outline:none;"/>
+        <button class="btn-secondary" onclick="testApiConnection()">Test Connection</button>
+      </div>
+      <div id="api-status" style="margin-top:8px; font-size:0.8rem; color:var(--ink-muted);"></div>
+    </div>
+  </div>
+
+  <!-- Text input panels -->
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-icon">📄</span>
+        <h2>Reference Document</h2>
+      </div>
+      <div class="card-body">
+        <textarea id="reference-text" placeholder="Paste or type the original / reference document here..."></textarea>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <span class="card-icon">📝</span>
+        <h2>Submitted Document</h2>
+      </div>
+      <div class="card-body">
+        <textarea id="submission-text" placeholder="Paste or type the submitted document to check here..."></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- Action bar -->
+  <div class="btn-row" style="margin-bottom:2rem;">
+    <button class="btn-analyze" id="analyze-btn" onclick="runAnalysis()">
+      <span id="btn-icon">🔍</span>
+      <span id="btn-text">Analyze for Plagiarism</span>
+    </button>
+    <button class="btn-secondary" onclick="loadExample()">📂 Load Example</button>
+    <button class="btn-secondary" onclick="clearAll()">✕ Clear</button>
+  </div>
+
+  <!-- Results section (hidden initially) -->
+  <div id="results" style="display:none;">
+
+    <div class="grid-3">
+      <!-- Score ring -->
+      <div class="score-card" id="score-card">
+        <div class="score-ring-wrap">
+          <svg class="score-ring" width="140" height="140" viewBox="0 0 140 140">
+            <circle class="score-ring-bg" cx="70" cy="70" r="55"/>
+            <circle class="score-ring-fill" id="ring-fill" cx="70" cy="70" r="55"
+              stroke-dasharray="345.4" stroke-dashoffset="345.4" stroke="var(--accent)"/>
+          </svg>
+          <div class="score-text">
+            <div class="score-num" id="score-num" style="color:var(--accent)">0</div>
+            <div class="score-pct">/100</div>
+          </div>
+        </div>
+        <div class="score-label risk-clean" id="risk-label">Analyzing…</div>
+      </div>
+
+      <!-- Sub-scores -->
+      <div class="card">
+        <div class="card-header"><span class="card-icon">📊</span><h2>Stage Scores</h2></div>
+        <div class="card-body">
+          <div class="metric">
+            <div class="metric-top"><span class="metric-name">Exact Coverage (KMP/RK)</span><span class="metric-val" id="m-exact">0%</span></div>
+            <div class="metric-bar-bg"><div class="metric-bar-fill" id="b-exact" style="width:0%;background:#c84b2f;"></div></div>
+          </div>
+          <div class="metric">
+            <div class="metric-top"><span class="metric-name">Winnow Fingerprint Overlap</span><span class="metric-val" id="m-winnow">0%</span></div>
+            <div class="metric-bar-bg"><div class="metric-bar-fill" id="b-winnow" style="width:0%;background:#d4622a;"></div></div>
+          </div>
+          <div class="metric">
+            <div class="metric-top"><span class="metric-name">TF-IDF Cosine</span><span class="metric-val" id="m-tfidf">0.00</span></div>
+            <div class="metric-bar-bg"><div class="metric-bar-fill" id="b-tfidf" style="width:0%;background:#b5852a;"></div></div>
+          </div>
+          <div class="metric">
+            <div class="metric-top"><span class="metric-name">n-gram Jaccard</span><span class="metric-val" id="m-jacc">0.00</span></div>
+            <div class="metric-bar-bg"><div class="metric-bar-fill" id="b-jacc" style="width:0%;background:#2d6a4f;"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stats -->
+      <div class="card">
+        <div class="card-header"><span class="card-icon">ℹ️</span><h2>Document Info</h2></div>
+        <div class="card-body">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+            <div><div class="stat-number" id="sub-words" style="font-size:1.8rem;color:var(--ink);">—</div><div class="stat-label">Submission Words</div></div>
+            <div><div class="stat-number" id="ref-words" style="font-size:1.8rem;color:var(--ink);">—</div><div class="stat-label">Reference Words</div></div>
+            <div><div class="stat-number" id="match-count" style="font-size:1.8rem;color:var(--accent);">—</div><div class="stat-label">Matched Phrases</div></div>
+            <div><div class="stat-number" id="run-time" style="font-size:1.8rem;color:var(--ink);">—</div><div class="stat-label">Analysis Time (ms)</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Matched phrases -->
+    <div class="card" style="margin-top:0.5rem;">
+      <div class="card-header"><span class="card-icon">🔗</span><h2>Matched Phrases (Rabin-Karp Extraction)</h2></div>
+      <div class="card-body" id="phrases-body">
+        <div class="empty"><div class="empty-icon">🔍</div><p>No exact phrases detected.</p></div>
+      </div>
+    </div>
+
+    <!-- Error box (if any) -->
+    <div id="error-box" class="error-box" style="display:none;"></div>
+
+  </div>
+
+</main>
+
+<footer>
+  <strong>PlagiaCheck</strong> — DSA Portfolio Project &nbsp;·&nbsp;
+  Algorithms: KMP · Rabin-Karp · Winnowing · TF-IDF Cosine · n-gram Jaccard &nbsp;·&nbsp;
+  Built with Python + FastAPI + Vanilla JS
+</footer>
+
+<script>
+// ── State ─────────────────────────────────────────────
+let analysisCount = 0;
+let apiUrl = 'http://localhost:8000';
+let usingApi = false;
+
+// ── Helpers ────────────────────────────────────────────
+function wordCount(text) {
+  return text.trim().split(/\s+/).filter(Boolean).length;
+}
+
+function normalize(text) {
+  return text.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+// ── KMP Algorithm (JS port) ──────────────────────────
+function buildLPS(pat) {
+  const lps = Array(pat.length).fill(0);
+  let len = 0, i = 1;
+  while (i < pat.length) {
+    if (pat[i] === pat[len]) { lps[i++] = ++len; }
+    else { len ? (len = lps[len - 1]) : (lps[i++] = 0); }
+  }
+  return lps;
+}
+function kmpSearch(text, pat) {
+  if (!pat || !text) return [];
+  const lps = buildLPS(pat);
+  const res = []; let i = 0, j = 0;
+  while (i < text.length) {
+    if (text[i] === pat[j]) { i++; j++; }
+    if (j === pat.length) { res.push(i - j); j = lps[j - 1]; }
+    else if (i < text.length && text[i] !== pat[j]) {
+      j ? (j = lps[j - 1]) : i++;
+    }
+  }
+  return res;
+}
+
+// ── Rabin-Karp Window Matching (JS port) ────────────
+function rabinKarpPhrases(text, ref, w = 40) {
+  if (text.length < w || ref.length < w) return [];
+  const BASE = 256, MOD = 1e9 + 7;
+  const powp = Math.pow(BASE, w - 1) % MOD;
+  const refHashes = {};
+  let rh = 0;
+  for (let i = 0; i < w; i++) rh = (rh * BASE + ref.charCodeAt(i)) % MOD;
+  (refHashes[rh] = refHashes[rh] || []).push(0);
+  for (let i = w; i < ref.length; i++) {
+    rh = ((rh - ref.charCodeAt(i - w) * powp % MOD + MOD) * BASE + ref.charCodeAt(i)) % MOD;
+    (refHashes[rh] = refHashes[rh] || []).push(i - w + 1);
+  }
+  const phrases = new Set();
+  let th = 0;
+  for (let i = 0; i < w; i++) th = (th * BASE + text.charCodeAt(i)) % MOD;
+  function check(ti, ri) { return text.slice(ti, ti + w) === ref.slice(ri, ri + w); }
+  if (refHashes[th]) refHashes[th].forEach(rj => { if (check(0, rj)) phrases.add(text.slice(0, w)); });
+  for (let i = w; i < text.length; i++) {
+    th = ((th - text.charCodeAt(i - w) * powp % MOD + MOD) * BASE + text.charCodeAt(i)) % MOD;
+    if (refHashes[th]) refHashes[th].forEach(rj => { if (check(i - w + 1, rj)) phrases.add(text.slice(i - w + 1, i + 1)); });
+  }
+  return Array.from(phrases);
+}
+
+// ── n-gram Jaccard ───────────────────────────────────
+function ngramSet(text, n = 4) {
+  const toks = text.split(' ');
+  const s = new Set();
+  for (let i = 0; i <= toks.length - n; i++) s.add(toks.slice(i, i + n).join(' '));
+  return s;
+}
+function jaccard(a, b) {
+  const inter = [...a].filter(x => b.has(x)).length;
+  const union = new Set([...a, ...b]).size;
+  return union ? inter / union : 0;
+}
+
+// ── Winnowing (simplified JS port) ──────────────────
+function hashStr(s) {
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (Math.imul(31, h) + s.charCodeAt(i)) >>> 0;
+  return h;
+}
+function winnowOverlap(textA, textB, k = 5, t = 9) {
+  const w = Math.max(1, t - k + 1);
+  function fingerprints(text) {
+    const toks = text.split(' ');
+    const hashes = [];
+    for (let i = 0; i <= toks.length - k; i++) hashes.push(hashStr(toks.slice(i, i + k).join(' ')));
+    const fps = new Set(); let last = null;
+    for (let i = 0; i <= hashes.length - w; i++) {
+      const win = hashes.slice(i, i + w);
+      const m = Math.min(...win);
+      if (m !== last) { fps.add(m); last = m; }
+    }
+    return fps;
+  }
+  const fA = fingerprints(textA), fB = fingerprints(textB);
+  if (!fA.size) return 0;
+  const shared = [...fA].filter(h => fB.has(h)).length;
+  return shared / fA.size;
+}
+
+// ── TF-IDF cosine (simple bag-of-words) ─────────────
+function tfidfCosine(a, b) {
+  const tokA = a.split(' '), tokB = b.split(' ');
+  const vocab = new Set([...tokA, ...tokB]);
+  function tf(toks) {
+    const m = {};
+    toks.forEach(t => m[t] = (m[t] || 0) + 1);
+    Object.keys(m).forEach(k => m[k] /= toks.length);
+    return m;
+  }
+  const tfA = tf(tokA), tfB = tf(tokB);
+  const N = 2;
+  const idf = {};
+  vocab.forEach(t => {
+    const df = (tfA[t] ? 1 : 0) + (tfB[t] ? 1 : 0);
+    idf[t] = Math.log((N + 1) / (df + 1)) + 1;
+  });
+  let dot = 0, nA = 0, nB = 0;
+  vocab.forEach(t => {
+    const va = (tfA[t] || 0) * idf[t], vb = (tfB[t] || 0) * idf[t];
+    dot += va * vb; nA += va * va; nB += vb * vb;
+  });
+  return nA && nB ? dot / (Math.sqrt(nA) * Math.sqrt(nB)) : 0;
+}
+
+// ── Local analysis ───────────────────────────────────
+function localAnalyze(subText, refText) {
+  const subNorm = normalize(subText);
+  const refNorm = normalize(refText);
+
+  // KMP — sentence-level
+  const refSentences = refText.split(/(?<=[.!?])\s+/).filter(s => s.length > 20);
+  let exactLen = 0;
+  refSentences.forEach(sent => {
+    const sn = normalize(sent);
+    const hits = kmpSearch(subNorm, sn);
+    exactLen += hits.length * sn.length;
+  });
+  const exactCov = Math.min(1, exactLen / Math.max(1, subNorm.length));
+
+  // Rabin-Karp
+  const phrases = rabinKarpPhrases(subNorm, refNorm, 40);
+
+  // Winnowing
+  const wov = winnowOverlap(subNorm, refNorm);
+
+  // Jaccard
+  const jacc = jaccard(ngramSet(subNorm), ngramSet(refNorm));
+
+  // TF-IDF
+  const tfidf = tfidfCosine(subNorm, refNorm);
+
+  // Blended score
+  const score = Math.min(100, Math.round(100 * (0.40 * exactCov + 0.30 * wov + 0.20 * tfidf + 0.10 * jacc)));
+
+  return { score, exactCov, wov, tfidf, jacc, phrases };
+}
+
+// ── Risk label ────────────────────────────────────────
+function riskLabel(score) {
+  if (score >= 85) return ['🔴 HIGH RISK — Likely Plagiarized', 'risk-high'];
+  if (score >= 65) return ['🟠 MODERATE — Review Recommended', 'risk-mod'];
+  if (score >= 35) return ['🟡 LOW — Possible Similarity', 'risk-low'];
+  return ['🟢 CLEAN — Likely Original', 'risk-clean'];
+}
+
+// ── UI updaters ───────────────────────────────────────
+function animateCount(el, target) {
+  let current = 0;
+  const step = Math.max(1, Math.round(target / 40));
+  const timer = setInterval(() => {
+    current = Math.min(current + step, target);
+    el.textContent = current;
+    if (current >= target) clearInterval(timer);
+  }, 25);
+}
+
+function updateResults(data, subText, refText, elapsed) {
+  const { score, exactCov, wov, tfidf, jacc, phrases } = data;
+  const [label, cls] = riskLabel(score);
+  const scoreColor = score >= 85 ? 'var(--accent)' : score >= 65 ? 'var(--orange)' : score >= 35 ? 'var(--yellow)' : 'var(--green)';
+
+  // Score ring
+  document.getElementById('score-card').style.setProperty('--score-color', scoreColor);
+  const ringFill = document.getElementById('ring-fill');
+  const circumference = 345.4;
+  setTimeout(() => {
+    ringFill.style.stroke = scoreColor;
+    ringFill.style.strokeDashoffset = circumference * (1 - score / 100);
+  }, 100);
+  animateCount(document.getElementById('score-num'), score);
+  document.getElementById('score-num').style.color = scoreColor;
+
+  const rl = document.getElementById('risk-label');
+  rl.textContent = label;
+  rl.className = 'score-label ' + cls;
+
+  // Bars
+  const pct = v => (v * 100).toFixed(1) + '%';
+  document.getElementById('m-exact').textContent = pct(exactCov);
+  document.getElementById('b-exact').style.width = pct(exactCov);
+  document.getElementById('m-winnow').textContent = pct(wov);
+  document.getElementById('b-winnow').style.width = pct(wov);
+  document.getElementById('m-tfidf').textContent = tfidf.toFixed(3);
+  document.getElementById('b-tfidf').style.width = (tfidf * 100).toFixed(1) + '%';
+  document.getElementById('m-jacc').textContent = jacc.toFixed(3);
+  document.getElementById('b-jacc').style.width = (jacc * 100).toFixed(1) + '%';
+
+  // Stats
+  document.getElementById('sub-words').textContent = wordCount(subText).toLocaleString();
+  document.getElementById('ref-words').textContent = wordCount(refText).toLocaleString();
+  document.getElementById('match-count').textContent = phrases.length;
+  document.getElementById('run-time').textContent = elapsed;
+
+  // Phrases
+  const pb = document.getElementById('phrases-body');
+  if (phrases.length === 0) {
+    pb.innerHTML = '<div class="empty"><div class="empty-icon">🔍</div><p>No exact phrases detected (window length: 40 chars).</p></div>';
+  } else {
+    pb.innerHTML = `<ul class="phrase-list">${phrases.slice(0, 15).map((p, i) => `
+      <li class="phrase-item" style="animation-delay:${i * 40}ms">
+        <strong style="font-size:0.7rem;color:var(--ink-muted);margin-right:6px;">#${i+1}</strong>${p}
+      </li>`).join('')}</ul>
+      ${phrases.length > 15 ? `<p style="font-size:0.78rem;color:var(--ink-muted);margin-top:8px;">...and ${phrases.length - 15} more.</p>` : ''}`;
+  }
+
+  document.getElementById('results').style.display = 'block';
+  document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ── Main analysis entry ───────────────────────────────
+async function runAnalysis() {
+  const subText = document.getElementById('submission-text').value.trim();
+  const refText = document.getElementById('reference-text').value.trim();
+
+  if (!subText || !refText) {
+    alert('Please fill in both the submission and reference text fields.');
+    return;
+  }
+
+  const btn = document.getElementById('analyze-btn');
+  const btnText = document.getElementById('btn-text');
+  const btnIcon = document.getElementById('btn-icon');
+  btn.disabled = true;
+  btnIcon.innerHTML = '<span class="spinner"></span>';
+  btnText.textContent = 'Analyzing…';
+
+  const start = performance.now();
+
+  try {
+    let data;
+    if (usingApi) {
+      // Try API
+      try {
+        const resp = await fetch(`${apiUrl}/analyze`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ submission_text: subText, submission_name: 'submission', top_k: 1 }),
+        });
+        const apiData = await resp.json();
+        if (apiData.top_results && apiData.top_results.length > 0) {
+          const r = apiData.top_results[0];
+          data = {
+            score: apiData.overall_score,
+            exactCov: r.exact_coverage_pct / 100,
+            wov: r.winnow_overlap_pct / 100,
+            tfidf: r.tfidf_cosine,
+            jacc: r.jaccard,
+            phrases: r.matched_phrases || [],
+          };
+        }
+      } catch (e) {
+        console.warn('API failed, falling back to local', e);
+        usingApi = false;
+      }
+    }
+    if (!data) {
+      // Local analysis
+      await new Promise(r => setTimeout(r, 200)); // tiny delay for UX
+      data = localAnalyze(subText, refText);
+    }
+
+    const elapsed = Math.round(performance.now() - start);
+    analysisCount++;
+    animateCount(document.getElementById('stat-count'), analysisCount);
+    updateResults(data, subText, refText, elapsed);
+  } catch(err) {
+    document.getElementById('error-box').style.display = 'block';
+    document.getElementById('error-box').textContent = '❌ Error: ' + err.message;
+  } finally {
+    btn.disabled = false;
+    btnIcon.textContent = '🔍';
+    btnText.textContent = 'Analyze for Plagiarism';
+  }
+}
+
+// ── Load example ──────────────────────────────────────
+function loadExample() {
+  document.getElementById('reference-text').value =
+`Machine learning is a subset of artificial intelligence that provides systems the
+ability to automatically learn and improve from experience without being explicitly
+programmed. Machine learning focuses on the development of computer programs that
+can access data and use it to learn for themselves.
+
+The process begins with observations or data, such as examples, direct experience,
+or instruction, so that computers can learn to recognize patterns in data and make
+better decisions in the future. The primary aim is to allow the computers to learn
+automatically without human intervention or assistance and adjust actions accordingly.
+
+Supervised learning, unsupervised learning, and reinforcement learning are the three
+main types of machine learning methods. Each type has its own strengths and is suited
+to different kinds of problems. Deep learning is a specialized subset that uses
+neural networks with many layers trained on large amounts of data.`;
+
+  document.getElementById('submission-text').value =
+`Machine learning is a subset of artificial intelligence that provides systems the
+ability to automatically learn and improve from experience without being explicitly
+programmed. It focuses on the development of computer programs that can access data
+and use it to learn for themselves.
+
+The process begins with observations or data such as examples direct experience or
+instruction so that computers can learn to recognize patterns in data and make better
+decisions. The primary aim is to allow the computers to learn automatically without
+human intervention and adjust actions accordingly.
+
+Supervised learning unsupervised learning and reinforcement learning are the three
+main types of machine learning. Each type has its own strengths and suits different
+problems. Deep learning uses neural networks with many layers.`;
+}
+
+// ── Clear all ─────────────────────────────────────────
+function clearAll() {
+  document.getElementById('submission-text').value = '';
+  document.getElementById('reference-text').value = '';
+  document.getElementById('results').style.display = 'none';
+  document.getElementById('error-box').style.display = 'none';
+}
+
+// ── API config toggle ─────────────────────────────────
+function toggleApiConfig() {
+  const body = document.getElementById('api-config-body');
+  const icon = document.getElementById('api-toggle-icon');
+  const show = body.style.display === 'none';
+  body.style.display = show ? 'block' : 'none';
+  icon.textContent = show ? '▲' : '▼';
+}
+
+async function testApiConnection() {
+  apiUrl = document.getElementById('api-url-input').value.trim();
+  const status = document.getElementById('api-status');
+  status.textContent = 'Connecting…';
+  try {
+    const res = await fetch(apiUrl + '/');
+    const data = await res.json();
+    usingApi = true;
+    status.textContent = `✅ Connected! Corpus: ${data.corpus_size} documents. API mode active.`;
+    status.style.color = 'var(--green)';
+    document.getElementById('api-notice').style.background = 'var(--green-light)';
+    document.getElementById('api-notice').style.borderColor = '#b7dfc8';
+    document.getElementById('api-notice').style.color = 'var(--green)';
+  } catch (e) {
+    status.textContent = `❌ Could not connect: ${e.message}. Using local (client-side) analysis.`;
+    status.style.color = 'var(--accent)';
+    usingApi = false;
+  }
+}
+
+// ── Keyboard shortcut ─────────────────────────────────
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') runAnalysis();
+});
+</script>
+</body>
+</html>

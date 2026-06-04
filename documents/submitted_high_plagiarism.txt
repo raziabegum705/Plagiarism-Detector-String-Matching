@@ -1,0 +1,17 @@
+Machine learning is a subset of artificial intelligence that provides systems the
+ability to automatically learn and improve from experience without being explicitly
+programmed. It focuses on the development of computer programs that can access data
+and use it to learn for themselves.
+
+The process begins with observations or data, such as examples, direct experience,
+or instruction, so that computers can learn to recognize patterns in data and make
+better decisions in the future. The primary aim is to allow the computers to learn
+automatically without human intervention and adjust actions accordingly.
+
+Supervised learning, unsupervised learning, and reinforcement learning are the three
+main types of machine learning. Each type has its own strengths and suits different
+problems. Deep learning uses neural networks with many layers trained on large amounts
+of data and can identify patterns with high accuracy.
+
+Natural language processing enables computers to understand human language, powering
+chatbots, translation, and sentiment analysis.
